@@ -30,7 +30,7 @@ def train_dpr(cfg, corpus):
     query_encoder = build_encoder(cfg)
     document_encoder = build_encoder(cfg)
     checkpoint_dir = os.path.dirname(cfg.model.query_encoder_weights_path)
-    trainer = Trainer(tokenizer, lr = cfg.training.lr, batch_size = cfg.training.batch_size, num_steps = cfg.training.num_steps, checkpoint_dir = checkpoint_dir)
+    trainer = Trainer(tokenizer, lr = cfg.model.lr, batch_size = cfg.model.batch_size, num_steps = cfg.model.num_steps, checkpoint_dir = checkpoint_dir)
     train_losses, val_losses = trainer.train(query_encoder, document_encoder, corpus.train, corpus.val)
 
     with open(os.path.join(checkpoint_dir, "losses.json"), "w") as f:
@@ -63,11 +63,11 @@ def main(cfg):
                     ]
     
     ### Initialize the retrievers chosen in config/retriever
-    if cfg.retriever.name == "tf_idf":
+    if cfg.retriever.method == "tf-idf":
         retriever = TFIDF(documents = corpus.all_documents)
-    elif cfg.retriever.name == "bm25":
-        retriever = BM25(cfg, documents = corpus.all_documents)
-    elif cfg.retriever.name == "dpr":
+    elif cfg.retriever.method == "bm25":
+        retriever = BM25(documents = corpus.all_documents)
+    elif cfg.retriever.method == "dpr":
         checkpoints_exist = os.path.exists(cfg.model.query_encoder_weights_path) and os.path.exists(cfg.model.document_encoder_weights_path)
         if cfg.model.train or not checkpoints_exist:
             train_dpr(cfg, corpus)
@@ -86,6 +86,12 @@ def main(cfg):
     print(f'Train results: {train_scores}')
     print(f'Val results: {val_scores}')
     print(f'Test results: {test_scores}')
+
+    results_dir = "outputs/results"
+    os.makedirs(results_dir, exist_ok = True)
+    results_file = os.path.join(results_dir, f"{cfg.dataset.name}_{cfg.retriever.method}_results.json")
+    with open(results_file, "w") as f:
+        json.dump({"train": train_scores, "val": val_scores, "test": test_scores}, f)
 
 if __name__ == '__main__':
     main()
