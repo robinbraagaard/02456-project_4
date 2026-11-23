@@ -1,7 +1,7 @@
 import torch
 import transformers
-from src.retrievers.models.base_retriever import Retriever
-from src.retrievers.models.encoder_1 import TransformerEncoder
+from src.retrievers.base_retriever import Retriever
+from src.retrievers.models.encoder import TransformerEncoder
 
 class DPR(Retriever):
     def __init__(self, cfg, documents: list[dict] = None, index_path: str = None):
@@ -67,7 +67,7 @@ class DPR(Retriever):
     def CalculateScores(self, queries: list[str]):
         query_vectors = self.Encode(self.query_encoder, queries)
         scores = query_vectors @ self.document_vectors.T
-        
+
         return scores.numpy()
 
     

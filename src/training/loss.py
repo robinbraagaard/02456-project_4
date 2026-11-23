@@ -15,5 +15,7 @@ class DPRLoss(nn.Module):
 
         Returns: A 1d torch tensor 
         """
-        dpr_loss = -torch.log(torch.exp(torch.sum(documents * queries, dim = 1)) / torch.sum(torch.exp(documents @ queries.T), dim = 0))
+        max_scores = torch.max(documents @ queries.T, dim = 0).values   # We substract each query's max score to ensure that we do not have exponential overflow
+        dpr_loss = -torch.log(torch.exp(torch.sum(documents * queries, dim = 1) - max_scores) / torch.sum(torch.exp(documents @ queries.T - max_scores), dim = 0))
+        
         return dpr_loss

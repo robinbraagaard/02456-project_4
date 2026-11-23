@@ -7,6 +7,8 @@ import torch.nn as nn
 from tqdm import tqdm
 from src.training.loss import DPRLoss
 
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
 class Trainer:
     def __init__(self, 
                  tokenizer, 
@@ -26,7 +28,7 @@ class Trainer:
         self.checkpoint_dir = Path(checkpoint_dir)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    def make_batch(self, batch: list[Dict], random_positive: bool):
+    def make_batch(self, batch: list[dict], random_positive: bool):
         questions = [b["question"] for b in batch]
 
         if random_positive == True:
