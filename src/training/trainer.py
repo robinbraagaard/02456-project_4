@@ -26,7 +26,7 @@ class Trainer:
         self.checkpoint_dir = Path(checkpoint_dir)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    def make_batch(self, batch: List[Dict], random_positive: bool):
+    def make_batch(self, batch: list[Dict], random_positive: bool):
         questions = [b["question"] for b in batch]
 
         if random_positive == True:
@@ -51,7 +51,7 @@ class Trainer:
                 question_tokens = question_tokens.to(self.device)
                 passage_tokens = passage_tokens.to(self.device)
                 query_embeddings = query_encoder(question_tokens["input_ids"], question_tokens["attention_mask"])
-                document_embeddings = document_encoder(passage_tokens["input_ids"], passage_tokens["attantion_mask"])
+                document_embeddings = document_encoder(passage_tokens["input_ids"], passage_tokens["attention_mask"])
                 loss = self.criterion(query_embeddings, document_embeddings).mean()
                 val_loss_batches.append(loss.item() * len(batch))
 
@@ -68,19 +68,19 @@ class Trainer:
         optimiser = torch.optim.AdamW(parameters, lr = self.lr)
 
         train_loader = torch.utils.data.DataLoader(train_dataset,
-                                                   batch_sizer = self.batch_size,
+                                                   batch_size = self.batch_size,
                                                    shuffle = True,
                                                    num_workers = 2,
                                                    collate_fn = list,
                                                    drop_last = True)
         val_loader = torch.utils.data.DataLoader(val_dataset,
-                                                 batch_sizer = self.batch_size
+                                                 batch_size = self.batch_size,
                                                  shuffle = False,
                                                  num_workers = 2,
                                                  collate_fn = list)
 
         self.checkpoint_dir.mkdir(parents = True, exist_ok = True)
-        query_checkpoint_file = self.checkpoint_dir / "query__encoder.ckpt"
+        query_checkpoint_file = self.checkpoint_dir / "query_encoder.ckpt"
         document_checkpoint_file = self.checkpoint_dir / "document_encoder.ckpt"
 
         train_losses = []
@@ -111,10 +111,10 @@ class Trainer:
                     train_loss_batches.append(loss.item())
 
                     if step % 5 == 0:
-                        loss = loss.detch().cpu()
+                        loss = loss.detach().cpu()
                         pbar.set_description(f"epoch={epoch}, step={step}, loss={loss:.3f}")
 
-                    if step % step.validation_every_steps == 0:
+                    if step % self.validation_every_steps == 0:
                         train_losses.append(np.mean(train_loss_batches))
                         train_loss_batches = []
                         val_loss = self.validate(query_encoder, document_encoder, val_loader, len(val_dataset))
