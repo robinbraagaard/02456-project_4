@@ -6,3 +6,7 @@ n_layers: 6
 feed_forward_dim: 768
 query_encoder_weights_path: "outputs/checkpoints/query_encoder.ckpt"
 document_encoder_weights_path: "outputs/checkpoints/document_encoder.ckpt"
+train: false
+lr: 0.001
+batch_size: 64
+num_steps: 5000
