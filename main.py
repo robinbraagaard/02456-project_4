@@ -74,7 +74,12 @@ def main(cfg):
         retriever = DPR(cfg, documents = corpus.all_documents)
     
     ### Retrieve top-k relevant queries
-    train_relevancies = retrieveQueryAndGetRelevancies(retriever, train_queries, k=cfg.top_k)
+    if cfg.evaluate_train == True:
+        train_relevancies = retrieveQueryAndGetRelevancies(retriever, train_queries, k=cfg.top_k)
+        train_scores = Evaluate(train_relevancies, train_queries)
+    else:
+        train_scores = None
+
     val_relevancies = retrieveQueryAndGetRelevancies(retriever, val_queries, k=cfg.top_k)
     test_relevancies = retrieveQueryAndGetRelevancies(retriever, test_queries, k=cfg.top_k)
 
