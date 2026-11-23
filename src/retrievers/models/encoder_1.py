@@ -135,14 +135,17 @@ class TransformerEncoder(nn.Module):
         elif self.cfg.model.pooling_type == 'mean':
             return torch.mean(x, dim=1)
 
-    def forward(self, x: torch.tensor) -> torch.tensor:
+    def forward(self, x: torch.tensor, mask: torch.tensor = None) -> torch.tensor:
         """
         Run a forward pass on the model
         """
         embedded = self.positional_encoding(self.encoder_embedding(x))
         output = embedded
 
+        if mask is not None:
+            mask = mask.unsqueeze(1)
+
         for layer in self.model:
-            output = layer(output)
+            output = layer(output, mask)
 
         return self.pool(output)
