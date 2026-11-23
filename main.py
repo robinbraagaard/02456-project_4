@@ -89,7 +89,7 @@ def main(cfg):
 
     results_dir = "outputs/results"
     os.makedirs(results_dir, exist_ok = True)
-    results_file = os.path.join(results_dir, f"{cfg.dataset.name}_{cfg.retriever.method}_results.json")
+    results_file = os.path.join(results_dir, f"{cfg.dataset.name}_{cfg.retriever.method}_k{cfg.top_k}.json")
     with open(results_file, "w") as f:
         json.dump({"train": train_scores, "val": val_scores, "test": test_scores}, f)
 

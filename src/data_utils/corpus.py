@@ -52,8 +52,19 @@ class Corpus:
             all_text += test_text
             all_ids  += test_ids
 
-        return Dataset.from_dict({'text': all_text,
-                                  'document_id': all_ids})
+        unique_text = []
+        unique_ids = []
+        seen_ids = set()
+
+        for text, ids in zip(all_text, all_ids):
+            for text, _id in zip(text, ids):
+                if _id not in seen_ids:
+                    seen_ids.add(_id)
+                    unique_text.append([text])
+                    unique_ids.append([_id])
+
+        return Dataset.from_dict({'text': unique_text,
+                                  'document_id': unique_ids})
 
 
     def __load_data(self, base_dir) -> dict[Dataset]:
@@ -64,6 +75,8 @@ class Corpus:
 
         elif self.dataset_name == 'squad':
             ds = get_squad_dataset(base_dir)
+            validation_test = ds["validation"].train_test_split(test_size = 0.5, seed = 10)     # On the dataset description SQuAD has no test split, hence we make half of the validation set to be test
+            ds = {"train": ds["train"], "validation": validation_test["train"], "test": validation_test["test"]}
 
         return {key: ds[key] for key in ds.keys()}
 
@@ -74,12 +87,19 @@ class Corpus:
         
         for key in self.ds:
             self.ds[key] = self.ds[key].rename_column(column_mapping[self.dataset_name], 'text')
+            if self.dataset_name == "squad":
+                self.ds[key] = self.ds[key].map(self.__wrap_text_in_list)
         return self.ds
+
+    @staticmethod
+    def __wrap_text_in_list(row):
+        return {"text": [row["text"]]}
 
     def __assign_ids(self):
         q_id_counter = 0
         doc_id_counter = 0
         relevant_document_ids = {}
+        passage_to_id = {}
 
         for key in self.ds:
             query_ids = []
@@ -89,8 +109,12 @@ class Corpus:
                 documents = self.ds[key]['text'][i]
                 relevant_ids = []
                 for doc in documents:
-                    relevant_ids.append(f'doc{doc_id_counter}')
-                    doc_id_counter += 1
+                    if doc in passage_to_id:
+                        relevant_ids.append(passage_to_id[doc])
+                    else:
+                        passage_to_id[doc] = f"doc{doc_id_counter}"
+                        relevant_ids.append(passage_to_id[doc])
+                        doc_id_counter += 1
                 
                 document_ids.append(relevant_ids)
                 

@@ -12,7 +12,7 @@ for path in glob.glob("outputs/results/*.json"):
 
 fig, axes = plt.subplots(1, 3, figsize = (12, 4))
 
-for ax, metric in zip(axes, ["train", "val", "test"]):
+for ax, metric in zip(axes, ["precision", "recall", "mrr"]):
     for (dataset, method), scores_by_k in sorted(results.items()):
         ks = sorted(scores_by_k.keys())
         ax.plot(ks, [scores_by_k[k]["test"][metric] for k in ks], marker = "o", label = f"{method} ({dataset})")
