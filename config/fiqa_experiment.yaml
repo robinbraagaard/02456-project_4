@@ -8,6 +8,7 @@ defaults:
 device: cpu
 base_path: "."
 top_k: 10
+evaluate_train: true  
 
 # Keep Hydra in the current directory to ensure relative paths are correct
 hydra:
