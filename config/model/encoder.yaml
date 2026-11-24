@@ -7,6 +7,6 @@ feed_forward_dim: 768
 query_encoder_weights_path: "outputs/checkpoints/${dataset.name}/query_encoder.ckpt"
 document_encoder_weights_path: "outputs/checkpoints/${dataset.name}/document_encoder.ckpt"
 train: false
-lr: 0.001
+lr: 0.0001
 batch_size: 64
 num_steps: 5000

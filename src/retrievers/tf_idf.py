@@ -111,6 +111,8 @@ class TFIDF(Retriever):
         for i in range(n_documents):
             document = documents[i]
             term_counts = self.GetDocumentTermCounts(document)
+            if len(term_counts) == 0:
+                continue                # Some documents can be empty in dataset.
 
             max_count = max(term_counts.values())
 
