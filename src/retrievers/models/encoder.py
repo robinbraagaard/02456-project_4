@@ -4,6 +4,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from math import sqrt
+import transformers
+
 
 
 class PositionalEncoding(nn.Module):
@@ -38,6 +40,7 @@ def attention(query, key, value, mask=None, dropout=None):
     return torch.matmul(p_attn, value), p_attn
 
 
+
 class MultiHeadedAttention(nn.Module):
     def __init__(self, h, d_model, dropout=0.1):
         super(MultiHeadedAttention, self).__init__()
@@ -62,6 +65,7 @@ class MultiHeadedAttention(nn.Module):
         return self.linears[-1](x)
 
 
+
 class PositionwiseFeedForward(nn.Module):
     def __init__(self, d_model, feed_forward_dim):
         super(PositionwiseFeedForward, self).__init__()
@@ -71,6 +75,7 @@ class PositionwiseFeedForward(nn.Module):
 
     def forward(self, x):
         return self.fc2(self.relu(self.fc1(x)))
+
 
 
 class EncoderLayer(nn.Module):
@@ -111,7 +116,6 @@ class TransformerEncoder(nn.Module):
         self.setup_model()
 
 
-
     def setup_model(self):
         """
         Instantiate the model.
@@ -149,3 +153,31 @@ class TransformerEncoder(nn.Module):
             output = layer(output, mask)
 
         return self.pool(output)
+
+
+
+class PretrainedEncoder(nn.Module):
+    def __init__(self, model_type: str):
+        super(PretrainedEncoder, self).__init__()
+        self.model = transformers.AutoModel.from_pretrained(model_type)
+
+    def forward(self, x: torch.tensor, mask: torch.tensor = None) -> torch.tensor:
+        output = self.model(input_ids = x, attention_mask = mask)
+        cls_vectors = output.last_hidden_state[:, 0, :]
+
+def build_encoder(cfg):
+    if cfg.model.get("model_type", None):
+        encoder = PretrainedEncoder(cfg.model.model_type)
+    else:
+        encoder = TransformerEncoder(
+        vocab_size = 30522,
+        max_len = 512,
+        n_layers = cfg.model.n_layers,
+        n_heads = cfg.model.n_heads,
+        emb_dim = cfg.model.emb_dim,
+        hidden_dim = cfg.model.hidden_dim,
+        feed_forward_dim = cfg.model.feed_forward_dim)
+    encoder.cfg = cfg
+
+    return encoder
+    

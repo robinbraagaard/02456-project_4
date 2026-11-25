@@ -11,19 +11,9 @@ from src.training.trainer import Trainer
 from src.data_utils.query import Query
 from src.retrievers.utils import retrieveQueryAndGetRelevancies
 from src.evaluation.metrics import Evaluate
+from src.retrievers.models.encoder import build_encoder
 
-def build_encoder(cfg):
-    encoder = TransformerEncoder(
-        vocab_size = 30522,
-        max_len = 512,
-        n_layers = cfg.model.n_layers,
-        n_heads = cfg.model.n_heads,
-        emb_dim = cfg.model.emb_dim,
-        hidden_dim = cfg.model.hidden_dim,
-        feed_forward_dim = cfg.model.feed_forward_dim)
-    encoder.cfg = cfg
 
-    return encoder
 
 def train_dpr(cfg, corpus):
     tokenizer = transformers.AutoTokenizer.from_pretrained("bert-base-uncased")
@@ -93,7 +83,10 @@ def main(cfg):
 
     results_dir = "outputs/results"
     os.makedirs(results_dir, exist_ok = True)
-    results_file = os.path.join(results_dir, f"{cfg.dataset.name}_{cfg.retriever.method}_k{cfg.top_k}.json")
+    method_name = cfg.retriever.method
+    if cfg.retriever.method == "dpr" and cfg.model.get("model_type", None):
+        method_name = "pretrained_dpr_bert"
+    results_file = os.path.join(results_dir, f"{cfg.dataset.name}_{method_name}_k{cfg.top_k}.json")
     with open(results_file, "w") as f:
         json.dump({"train": train_scores, "val": val_scores, "test": test_scores}, f)
 

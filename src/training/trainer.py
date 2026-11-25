@@ -20,7 +20,7 @@ class Trainer:
         
         self.criterion = DPRLoss()
         self.tokenizer = tokenizer
-        self.tokenizer_args = {"padding": True, "truncation": True, "return_tensors": "pt"}
+        self.tokenizer_args = {"padding": True, "truncation": True, "max_length": 256, "return_tensors": "pt"}
         self.lr = lr
         self.batch_size = batch_size
         self.num_steps = num_steps
