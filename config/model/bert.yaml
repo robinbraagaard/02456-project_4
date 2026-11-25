@@ -1,4 +1,4 @@
-model_id: "bert-base-uncased"
+model_type: "bert-base-uncased"
 pooling_type: "cls"
 query_encoder_weights_path: "outputs/checkpoints/${dataset.name}/bert/query_encoder.ckpt"
 document_encoder_weights_path: "outputs/checkpoints/${dataset.name}/bert/document_encoder.ckpt"

@@ -165,6 +165,8 @@ class PretrainedEncoder(nn.Module):
         output = self.model(input_ids = x, attention_mask = mask)
         cls_vectors = output.last_hidden_state[:, 0, :]
 
+        return cls_vectors
+
 def build_encoder(cfg):
     if cfg.model.get("model_type", None):
         encoder = PretrainedEncoder(cfg.model.model_type)

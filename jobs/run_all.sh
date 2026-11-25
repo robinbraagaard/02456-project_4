@@ -5,6 +5,7 @@
 #BSUB -n 4
 #BSUB -R "span[hosts=1]"
 #BSUB -R "rusage[mem=8000]"
+#BSUB -R "select[gpu32gb]"
 #BSUB -gpu "num=1:mode=exclusive_process"
 #BSUB -W 16:00
 #BSUB -o logs/dpr_all_%J.out

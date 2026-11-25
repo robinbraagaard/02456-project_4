@@ -1,42 +1,22 @@
 import torch
 import transformers
 from src.retrievers.base_retriever import Retriever
-from src.retrievers.models.encoder import TransformerEncoder
+from src.retrievers.models.encoder import build_encoder
 
 class DPR(Retriever):
     def __init__(self, cfg, documents: list[dict] = None, index_path: str = None):
         super(DPR, self).__init__(documents, index_path)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.tokenizer = transformers.AutoTokenizer.from_pretrained("bert-base-uncased")
-        self.tokenizer_args = {"padding": True, "truncation": True, "return_tensors": "pt"}
+        self.tokenizer_args = {"padding": True, "truncation": True, "max_length": 256, "return_tensors": "pt"}
         self.cfg = cfg
         self.__load_models()
         document_texts = [document.GetText() for document in self.index.GetDocuments()]
         self.document_vectors = self.Encode(self.document_encoder, document_texts)
     
     def __load_models(self):
-        # n_heads, n_layers, emb_in, hidden_dim, feed_forward_dim
-        self.query_encoder = TransformerEncoder(
-            vocab_size = 30522,
-            max_len = 512,
-            n_layers = self.cfg.model.n_layers,
-            n_heads = self.cfg.model.n_heads,
-            emb_dim = self.cfg.model.emb_dim,
-            hidden_dim = self.cfg.model.hidden_dim,
-            feed_forward_dim = self.cfg.model.feed_forward_dim,
-        )
-        self.document_encoder = TransformerEncoder(
-            vocab_size = 30522,
-            max_len = 512,
-            n_layers = self.cfg.model.n_layers,
-            n_heads = self.cfg.model.n_heads,
-            emb_dim = self.cfg.model.emb_dim,
-            hidden_dim = self.cfg.model.hidden_dim,
-            feed_forward_dim = self.cfg.model.feed_forward_dim,
-        )
-
-        self.query_encoder.cfg = self.cfg
-        self.document_encoder.cfg = self.cfg
+        self.query_encoder = build_encoder(self.cfg)
+        self.document_encoder = build_encoder(self.cfg)
 
         query_weights_path = self.cfg.model.get('query_encoder_weights_path', None)
         if query_weights_path:

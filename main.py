@@ -6,7 +6,6 @@ from src.data_utils.corpus import Corpus
 from src.retrievers.tf_idf import TFIDF
 from src.retrievers.bm25 import BM25
 from src.retrievers.dpr import DPR
-from src.retrievers.models.encoder import TransformerEncoder
 from src.training.trainer import Trainer
 from src.data_utils.query import Query
 from src.retrievers.utils import retrieveQueryAndGetRelevancies
@@ -85,7 +84,7 @@ def main(cfg):
     os.makedirs(results_dir, exist_ok = True)
     method_name = cfg.retriever.method
     if cfg.retriever.method == "dpr" and cfg.model.get("model_type", None):
-        method_name = "pretrained_dpr_bert"
+        method_name = "pretrained-dpr-bert"
     results_file = os.path.join(results_dir, f"{cfg.dataset.name}_{method_name}_k{cfg.top_k}.json")
     with open(results_file, "w") as f:
         json.dump({"train": train_scores, "val": val_scores, "test": test_scores}, f)
