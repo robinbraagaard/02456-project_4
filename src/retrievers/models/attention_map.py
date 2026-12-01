@@ -39,7 +39,7 @@ def get_attention_maps(model, input_ids):
 def load_BERT_encoder(model_type, weight_path):
     config = transformers.AutoConfig.from_pretrained(model_type)
     encoder = torch.nn.Module()
-    encoder.model = transformers.AutoModel.from_pretrained(config, attn_implementation="eager")
+    encoder.model = transformers.AutoModel.from_config(config, attn_implementation="eager")
     encoder.load_state_dict(torch.load(weight_path, map_location="cpu"))
     return encoder.model
 
