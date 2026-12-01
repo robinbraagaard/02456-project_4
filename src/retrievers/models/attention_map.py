@@ -12,10 +12,6 @@ from src.retrievers.models.encoder import build_encoder
 
 
 def get_attention_maps(model, input_ids):
-    """
-    Extract attention maps from all Transformer encoder layers.
-    """
-
     model.eval()
 
     with torch.no_grad():
@@ -38,6 +34,26 @@ def get_attention_maps(model, input_ids):
 
             attention_maps.append(attention_map.detach().cpu())
 
+    return attention_maps
+
+def load_BERT_encoder(model_type, weight_path):
+    config = transformers.AutoConfig.from_pretrained(model_type)
+    encoder = torch.nn.Module()
+    encoder.model = transformers.AutoModel.from_pretrained(config, attn_implementation="eager")
+    encoder.load_state_dict(torch.load(weight_path, map_location="cpu"))
+    return encoder.model
+
+
+
+def get_attention_maps_BERT(model, input_ids):
+    model.eval()
+    with torch.no_grad():
+        outputs = model(input_ids=input_ids, output_attentions=True)
+    
+    attention_maps = []
+    for layer_attention in outputs.attentions:
+        attention_maps.append(layer_attention.detach().cpu())
+    
     return attention_maps
 
 
@@ -165,18 +181,33 @@ def main(cfg):
 
     weight_paths = {"query": cfg.model.query_encoder_weights_path, "document": cfg.model.document_encoder_weights_path}
 
+    BERT = cfg.model.get("model_type", None) is not None
+    if BERT:
+        output_dir = os.path.join(output_dir, "bert")
+        os.makedirs(output_dir, exist_ok = True)
+    
     for encoder_name, weight_path in weight_paths.items():
-        encoder = build_encoder(cfg)
-        encoder.load_state_dict(torch.load(weight_path, map_location = "cpu"))
         input_ids = tokenizer(example[encoder_name], return_tensors = "pt")["input_ids"]
         tokens = tokenizer.convert_ids_to_tokens(input_ids[0])
-        attention_maps = get_attention_maps(encoder, input_ids)
+
+        if BERT:
+            encoder = load_BERT_encoder(cfg.model.model_type, weight_path)
+            attention_maps = get_attention_maps_BERT(encoder, input_ids)
+        else:
+            encoder = build_encoder(cfg)
+            encoder.load_state_dict(torch.load(weight_path, map_location = "cpu"))
+            attention_maps = get_attention_maps(encoder, input_ids)
+
         layers = [0, len(attention_maps) - 1]
+        n_heads = attention_maps[0].shape[1]
         for layer_idx in layers:
-            for head_idx in range(cfg.model.n_heads):
+            for head_idx in range(n_heads):
                 attention_map = attention_maps[layer_idx][0, head_idx]
                 fig, ax = plot_attention_map(attention_map, queries_labels = tokens, keys_labels = tokens)
-                ax.set_title(f"{encoder_name} Encoder - Layer {layer_idx + 1}, Head {head_idx + 1}")
+                title = f"{encoder_name} Encoder - Layer {layer_idx + 1}, Head {head_idx + 1}"
+                if BERT:
+                    title = "BERT " + title
+                ax.set_title(title)
                 fig.savefig(os.path.join(output_dir, f"{encoder_name}_layer{layer_idx + 1}_head{head_idx + 1}.png"), bbox_inches = "tight")
                 plt.close(fig)
 
