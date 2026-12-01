@@ -2,6 +2,13 @@ import torch
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+import os
+import json
+import hydra
+import transformers
+from src.data_utils.corpus import Corpus
+from src.retrievers.models.encoder import build_encoder
+
 
 
 def get_attention_maps(model, input_ids):
@@ -134,3 +141,46 @@ def visualize_attention(
     plt.show()
 
     return fig, ax
+
+
+
+@hydra.main(config_path = "../../../config", config_name = "fiqa_experiment.yaml", version_base = None)
+
+def main(cfg):
+    tokenizer = transformers.AutoTokenizer.from_pretrained("bert-base-uncased")
+    corpus = Corpus(dataset_name = cfg.dataset.name, base_dir = f"{cfg.base_path}/retrieval_data")
+
+    shortest_length = None
+    for row in corpus.test:
+        passage = row["text"][0]
+        passage_length = len(tokenizer(passage)["input_ids"])
+        if shortest_length is None or passage_length < shortest_length:
+            shortest_length = passage_length
+            example = {"query": row["question"], "document": passage}
+
+    output_dir = f"outputs/attention/{cfg.dataset.name}"
+    os.makedirs(output_dir, exist_ok = True)
+    with open(os.path.join(output_dir, "example.json"), "w") as f:
+        json.dump(example, f, indent = 2)
+
+    weight_paths = {"query": cfg.model.query_encoder_weights_path, "document": cfg.model.document_encoder_weights_path}
+
+    for encoder_name, weight_path in weight_paths.items():
+        encoder = build_encoder(cfg)
+        encoder.load_state_dict(torch.load(weight_path, map_location = "cpu"))
+        input_ids = tokenizer(example[encoder_name], return_tensors = "pt")["input_ids"]
+        tokens = tokenizer.convert_ids_to_tokens(input_ids[0])
+        attention_maps = get_attention_maps(encoder, input_ids)
+        layers = [0, len(attention_maps) - 1]
+        for layer_idx in layers:
+            for head_idx in range(cfg.model.n_heads):
+                attention_map = attention_maps[layer_idx][0, head_idx]
+                fig, ax = plot_attention_map(attention_map, queries_labels = tokens, keys_labels = tokens)
+                ax.set_title(f"{encoder_name} Encoder - Layer {layer_idx + 1}, Head {head_idx + 1}")
+                fig.savefig(os.path.join(output_dir, f"{encoder_name}_layer{layer_idx + 1}_head{head_idx + 1}.png"))
+                plt.close(fig)
+
+
+
+if __name__ == "__main__":
+    main()
