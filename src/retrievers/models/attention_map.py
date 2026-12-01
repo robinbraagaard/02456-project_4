@@ -177,7 +177,7 @@ def main(cfg):
                 attention_map = attention_maps[layer_idx][0, head_idx]
                 fig, ax = plot_attention_map(attention_map, queries_labels = tokens, keys_labels = tokens)
                 ax.set_title(f"{encoder_name} Encoder - Layer {layer_idx + 1}, Head {head_idx + 1}")
-                fig.savefig(os.path.join(output_dir, f"{encoder_name}_layer{layer_idx + 1}_head{head_idx + 1}.png"))
+                fig.savefig(os.path.join(output_dir, f"{encoder_name}_layer{layer_idx + 1}_head{head_idx + 1}.png"), bbox_inches = "tight")
                 plt.close(fig)
 
 
